@@ -1,5 +1,11 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.1
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.2
+ * 0.5.2 (2026-12-06, author's live try: install postponed "not on his home island" while he was home; a defect, no model change):
+ *   ARS-34-02.T2 D-REL-NOT-NOW reads where the player is; DMA_Control.atHome() is also false while DMA's own visit hold is set
+ *   (an adventure run visiting its island), so a visit hold with the game on the home zone no longer counts as away. The reason
+ *   for the player is plain: "you are not on your home island - it installs by itself once you are home".
+ *   Unit: tests/unit/dma-updater.test.js (7: a visit hold at home does not defer; away still does). Integration: the author's
+ *   client installs 2026-12-06-3 at home during a resumed run.
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
@@ -400,7 +406,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.1", FORMAT = "dma-update/2";
+    var VERSION = "0.5.2", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -1980,6 +1986,17 @@
         }
         return null;
     }
+    /* 0.5.2 (author's live try 2026-12-06: "Ik ben echter op mijn thuis eiland"): DMA_Control.atHome() also reads false while DMA's
+       own visit hold is set (an adventure run visiting its island, control 0.2.51) - the player is then on his home island all the
+       same. D-REL-NOT-NOW asks where the player is, so a visit hold with the game on the home zone is not "away". The install only
+       writes files; the running scripts stay as loaded until the next client start. */
+    function ownVisitAtHome(C) {
+        var held = false, onHome = null;
+        try { held = !!(C.visit && typeof C.visit.held === "function" && C.visit.held()); } catch (_) { held = false; }
+        if (!held) return false;
+        try { var g = root.game || (typeof game !== "undefined" ? game : null); onHome = g && g.gi && typeof g.gi.isOnHomzone === "function" ? !!g.gi.isOnHomzone() : null; } catch (_) { onHome = null; }
+        return onHome === true;
+    }
     /* ARS-34-02.T2 D-REL-NOT-NOW: { why, hold, advWindow, zone }; why null = it may install now */
     function notNow(now) {
         now = now || Date.now();
@@ -1992,7 +2009,7 @@
             if (other) { out.hold = true; out.why = other; return out; }
         }
         try { if (root.DMA_WINDOW && typeof root.DMA_WINDOW.advAlive === "function" && root.DMA_WINDOW.advAlive(now)) { out.advWindow = true; out.why = "an adventure window is open"; return out; } } catch (_) {}
-        try { var C = root.DMA_Control; if (C && typeof C.atHome === "function" && C.atHome() === false) { out.zone = "away"; out.why = "the player is not on his home island"; return out; } } catch (_) {}   // the location manager's picture (ADR 0040)
+        try { var C = root.DMA_Control; if (C && typeof C.atHome === "function" && C.atHome() === false && !ownVisitAtHome(C)) { out.zone = "away"; out.why = "you are not on your home island - it installs by itself once you are home"; return out; } } catch (_) {}   // the location manager's picture (ADR 0040)
         return out;
     }
     /* the installer's own hold (ADR 0046; ARS-34-04.T7 D-REL-COMMIT-HELD): set before the first backup copy, removed after the record */
