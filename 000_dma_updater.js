@@ -1,15 +1,19 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.2
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.3
+ * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
+ *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
+ *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
+ *   are the base of this module; thank you, Wim.
+ * 0.5.3 (2026-12-06, author's live try: after a hand install of 2026-12-06-4 the open installation of the same release showed in
+ *   red "ended declined ... R-REL-NOT-OLDER"): the decline stays (ARS-34-02.T4, no model change), but when the installed release
+ *   IS the requested one the player reads "<name> is already installed - nothing to do." (not an error) and it is not noted as
+ *   a failed installation. Unit: tests/unit/dma-updater.test.js (as before; display only). Integration: the author's client.
  * 0.5.2 (2026-12-06, author's live try: install postponed "not on his home island" while he was home; a defect, no model change):
  *   ARS-34-02.T2 D-REL-NOT-NOW reads where the player is; DMA_Control.atHome() is also false while DMA's own visit hold is set
  *   (an adventure run visiting its island), so a visit hold with the game on the home zone no longer counts as away. The reason
  *   for the player is plain: "you are not on your home island - it installs by itself once you are home".
  *   Unit: tests/unit/dma-updater.test.js (7: a visit hold at home does not defer; away still does). Integration: the author's
  *   client installs 2026-12-06-3 at home during a resumed run.
- * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
- *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
- *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
- *   are the base of this module; thank you, Wim.
  * 0.5.1 (2026-11-30, code review docs/04-testing/code-review/2026-11-30-f3-f1-delta.md, CR-F1-1 and CR-F1-2; B33d-Q1 ... Q3
  *   answered yes by the author). No clause, fact or transaction kind changes. CR-F1-1: a release stamp that exists but cannot
  *   be read or does not parse is the means state "the installed release stamp cannot be read": installed() answers none and
@@ -406,7 +410,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.2", FORMAT = "dma-update/2";
+    var VERSION = "0.5.3", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2245,9 +2249,12 @@
             else if (o.kind !== "update" && inst4) t4 = (o.name || "?") + " is not newer than the installed " + inst4.name + " (an install is only for a DMA whose release is not known)";
             if (t4) {
                 if (!tx("TK34", "decline", o.key, "AR34", "ARS-34-02.T4 R-REL-NOT-OLDER", { kind: o.kind, meansMs: pausedOf(o.ask, now) }, t4 + " (R-REL-NOT-OLDER)").ok) return;
-                noteFailed(o, "declined");
+                var same = !!(inst4 && o.name && inst4.name === o.name);   // 0.5.3: the same release is installed already (e.g. copied by hand)
+                if (!same) noteFailed(o, "declined");
                 edit(function (x) { if (x.open && x.open.key === o.key) x.open = null; });
-                lastErr = "the installation " + o.key + " ended declined: " + t4 + " (ARS-34-02.T4 R-REL-NOT-OLDER)"; render();
+                if (same) { lastErr = ""; doneMsg = o.name + " is already installed - nothing to do."; }
+                else lastErr = "the installation " + o.key + " ended declined: " + t4 + " (ARS-34-02.T4 R-REL-NOT-OLDER)";
+                render();
                 reassess("TK34/dc"); return;
             }
         }
