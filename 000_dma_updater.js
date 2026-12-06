@@ -1,9 +1,14 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.3
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.4
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.4 (2026-12-06, author's live try: a restart cut the installation of 2026-12-06-9 after its pack was accepted; the record
+ *   lost its handle, the case was adopted and given up past its 15 min with "is given up - dma-update.json was lost while it was
+ *   promised", which read as an alarm while 2026-12-06-10 installed fine afterwards): the notice says in plain words what happened,
+ *   which release runs, that nothing is lost and nothing needs doing (display only, no model change). Unit:
+ *   tests/unit/dma-updater.test.js 16.5. Integration: tests/integration/dma-updater-install.test.js (11).
  * 0.5.3 (2026-12-06, author's live try: after a hand install of 2026-12-06-4 the open installation of the same release showed in
  *   red "ended declined ... R-REL-NOT-OLDER"): the decline stays (ARS-34-02.T4, no model change), but when the installed release
  *   IS the requested one the player reads "<name> is already installed - nothing to do." (not an error) and it is not noted as
@@ -410,7 +415,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.3", FORMAT = "dma-update/2";
+    var VERSION = "0.5.4", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2181,7 +2186,7 @@
     var lostShown = {};
     function lostNotice(o) {   // shown to the player once per case (ruling R2)
         if (lostShown[o.key]) return; lostShown[o.key] = 1;
-        try { if (typeof root.notificationShow === "function") root.notificationShow("DMA update: the installation " + String(o.name || "") + " is given up - dma-update.json was lost while it was promised. DMA did not restore documents automatically; backups are in " + BACKUP_DIR + "\\."); } catch (_) {}
+        try { if (typeof root.notificationShow === "function") var r = running(); root.notificationShow("DMA update: the installation of " + String(o.name || "a release") + " was interrupted (a restart came in between) and is closed. " + (r && r.name ? "You are running " + r.name + "; " : "") + "nothing is lost and you need not do anything - the next update installs as usual. (DMA did not restore documents automatically; the files an install replaces are kept in " + BACKUP_DIR + "\\.)"); } catch (_) {}   // 0.5.4: plain words - what happened, what runs, nothing to do
     }
     function hhmm(ms) { return new Date(ms).toTimeString().slice(0, 5); }
     /* when a clock passes its limit (the first tick after it ends the case) */
