@@ -1,9 +1,15 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.4
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.5
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.5 (2026-12-07, author 02:34 Berlin, UI change asked for every screen; the CX principle docs/01-architecture/cx-player-status.md,
+ *   ADR 0118): the dialog's activity line says in one sentence what the updater does now - "Checking for a new release…",
+ *   "Downloading <file>…", "Installing <release>: writing <file>…" with a turning ring while it works (blue), "Waiting: <the reason>"
+ *   in amber when an installation is postponed - in the console's status colours; "unpacked 3 / 12" (a bare fraction) is gone.
+ *   Display only (msg texts and render); no act, fact or rule changes. Unit: tests/unit/dma-updater.test.js (kept, all sections) and
+ *   tests/unit/console-cx-status.test.js (the updater's line: statusLine). Integration: tests/integration/dma-updater-install.test.js.
  * 0.5.4 (2026-12-06, author's live try: a restart cut the installation of 2026-12-06-9 after its pack was accepted; the record
  *   lost its handle, the case was adopted and given up past its 15 min with "is given up - dma-update.json was lost while it was
  *   promised", which read as an alarm while 2026-12-06-10 installed fine afterwards): the notice says in plain words what happened,
@@ -415,7 +421,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.4", FORMAT = "dma-update/2";
+    var VERSION = "0.5.5", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -1597,7 +1603,7 @@
             return;
         }
         edit(function (s) { if (s.pointer && s.pointer.key === key) clockRun(s.pointer.clock, now); });
-        inflight[key] = true; busy = true; msg = "checking…"; render();
+        inflight[key] = true; busy = true; msg = "Checking for a new release…"; render();
         transport.fetchPointer(function (err, doc) {
             inflight[key] = false; busy = false; msg = "";
             if (stateOf("TK90", key) !== "promised") return;   // revoked meanwhile (ARS-32-02-OFF): not declared
@@ -2093,7 +2099,7 @@
                 temps.push(f.name);
                 if (sha256Text(io("readText", us(f.name) + ".dmaupd")) !== f.sha) throw new Error(f.name + ": the staged file does not read back as the pack's");
             } catch (e) { return fail(e); }
-            progress("unpacked " + i + " / " + write.length);
+            progress("writing " + f.name + "…");   // 0.5.5 (CX): the file being written, not "3 / 12"
             step(next);
         }
         function commit() {
@@ -2357,7 +2363,7 @@
             return;
         }
         edit(function (s) { (s.packs || []).forEach(function (x) { if (x.key === p.key) clockRun(x.clock, now); }); });
-        inflight[p.key] = true; busy = true; msg = "downloading " + (p.path || "") + "…"; render();
+        inflight[p.key] = true; busy = true; msg = "Downloading " + (p.path || "the release") + "…"; render();
         transport.fetchPack(p, function (err, R) {
             inflight[p.key] = false; busy = false; msg = "";
             if (stateOf("TK90", p.key) !== "promised") return;   // revoked meanwhile (ARS-34-06): not declared
@@ -2470,7 +2476,7 @@
         var keepMine = plan.conflict.map(function (f) { return f.name; }).filter(function (n) { return replace.indexOf(n) < 0; });   // ARS-34-04.T2 D-REL-OWN
         inflight[o.key] = true; busy = true; render();
         installPack(o, plan, keepMine, function (err) {
-            inflight[o.key] = false; busy = false;
+            inflight[o.key] = false; busy = false; msg = "";   // 0.5.5 (CX): the ring stops when the installing ends
             if (err) {   // ARS-34-04.T4 D-REL-ATOMIC: nothing changed or rolled back; the execution is postponed (ADR 0110)
                 /* 0.3.2 (B33-T3): a document that is written but does not read back as the pack's is no limit of the means (the
                    write succeeded; D-REL-ATOMIC's truth fails on the content), so the TK34 15 min keep running while it is
@@ -2519,7 +2525,7 @@
             if (state === "mixed") return edit(function (s) { s.state = "committing"; if (!s.pending) { info.prev = prev; info.next = next; info.inst = o.key; s.pending = info; } s.pending.mixed = (info.mixed || []).slice(0, 60); s.pending.mixedAt = iso(Date.now()); });
             if (state === "rolled-back") return edit(function (s) { s.state = prev.name ? "committed" : ""; delete s.pending; });
             return { ok: true };
-        } }, step, function (t) { msg = t; try { root.jQuery("#DMAU_msg").text(t); } catch (_) {} }, function (err, res) {
+        } }, step, function (t) { msg = "Installing " + (o.name || "the release") + ": " + t; try { root.jQuery("#DMAU_msg").replaceWith(statusLine(msg)); } catch (_) {} }, function (err, res) {
             if (err) return done(err);
             var w = edit(function (s) { committedRecord(s, o, next, res, prev); });
             res.release();   // ARS-34-04.T6 R-REL-RECORD-AFTER: the own hold goes only after the record is saved
@@ -2692,6 +2698,16 @@
     var UNKNOWN_WARNING = "the installed release is unknown; this may be older than what you run";
     function esc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function btn(id, text, cls, off) { return '<button type="button" class="btn btn-sm ' + (cls || "btn-default") + '" id="' + id + '"' + (off ? " disabled" : "") + ">" + esc(text) + "</button> "; }
+    /* 0.5.5 (CX, ADR 0118): the activity line - a turning ring while the updater works (a text ending in "…"), amber "Waiting:"
+       when postponed, grey otherwise (a past check). The colours are the console's status colours (DMA_CX_KINDS). */
+    var CX_CSS = "@keyframes dmauSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}";
+    function statusLine(t) {
+        t = String(t || ""); var doing = /…$/.test(t), waiting = /^waiting: /.test(t);
+        var txt = waiting ? "Waiting: " + t.replace(/^waiting: /, "") : t;
+        return '<p id="DMAU_msg" data-kind="' + (doing ? "doing" : waiting ? "game" : "") + '" style="color:' + (doing ? "#8cf" : waiting ? "#fc9" : "#aaa") + ';">'
+             + (doing ? '<style>' + CX_CSS + '</style><span class="dma-busy" style="display:inline-block;width:10px;height:10px;border:2px solid #6af;border-top-color:transparent;border-radius:50%;vertical-align:middle;animation:dmauSpin 1s linear infinite"></span> ' : '')
+             + esc(txt) + "</p>";
+    }
     function render() {
         var $ = root.jQuery; if (!$ || typeof $ !== "function" || !$("#" + MODAL).length) return;
         var s = rec(), pub = s.published || latest, mode = updateMode(), pol = root.GCAF_PlayerPolicyInstance, o = s.open, h = '<div style="padding:4px 8px;color:#ddd;">';
@@ -2717,7 +2733,7 @@
         if (doneMsg) h += '<p style="color:#8f8;">' + esc(doneMsg) + '<br><b>Restart the client to use it.</b></p>';
         Object.keys(unbooked).forEach(function (id) { var u = unbooked[id]; h += '<p style="color:#e88;">Not booked: the ' + esc(u.act) + " of " + esc(id) + " - the book did not take the act (its state: " + esc(u.sig) + ", " + esc(u.at) + "); it is not booked again until the book's state changes.</p>"; });   // 0.4.2 (R4)
         if (lastErr) h += '<p style="color:#e88;">' + esc(lastErr) + "</p>";
-        h += '<p id="DMAU_msg" style="color:#aaa;">' + esc(msg) + "</p>";
+        h += statusLine(msg);   // 0.5.5 (CX): the activity line in the console's status colours
         if (notes) h += '<div style="max-height:220px;overflow-y:auto;border-top:1px solid #555;padding-top:4px;"><pre style="white-space:pre-wrap;color:#ccc;background:transparent;border:0;">' + esc(notes) + "</pre></div>";
         h += "</div>";
         $("#" + MODAL + " .modal-body").html(h);
@@ -2755,7 +2771,7 @@
               crc32: crc32, zipEntries: zipEntries, zipRead: zipRead, looksDma: looksDma, unpack: unpack, planFiles: planFiles,
               installer: installer, keeper: keeper, transport: transport, scripts: scripts, readRecord: readRecord, writeRecord: writeRecord,
               readJsonFile: readJsonFile, stateOf: stateOf, agenda: installerTake, refusals: function () { return refusals.slice(); },
-              status: function () { return { busy: busy, msg: msg, lastErr: lastErr, doneMsg: doneMsg }; },
+              status: function () { return { busy: busy, msg: msg, lastErr: lastErr, doneMsg: doneMsg }; }, statusLine: statusLine /* 0.5.5 */,
               useStep: function (fn) { step = fn; }, started: function () { return started; }, recoverCommit: recoverCommit, unsafe: function () { return unsafeSeen.slice(); },
               relNameOk: relNameOk, answerRevocations: answerRevocations, agendaBook: agendaBook, openInstallation: openInstallation, bookOpen: bookOpen,
               unbooked: function () { return JSON.parse(JSON.stringify(unbooked)); }, takeKeeping: takeKeeping, setOwnHold: setOwnHold, render: render,
