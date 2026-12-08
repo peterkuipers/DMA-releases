@@ -1,9 +1,20 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.5
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.6
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.6 (2026-12-08, author's client 2026-12-07: "the installation of 2026-12-07-2 was interrupted (a restart came in between)
+ *   and is closed. You are running 2026-12-07-2" while -2 had installed and ran fine; a defect, no model change): the notice of
+ *   0.5.4 fired for every adopted promised installation (heldAdopted) past its 15 min, without reading whether the release had
+ *   in fact arrived - a restart after the files were written but before TK34/da was recorded left the case promised in the
+ *   book. Now reachedTarget(o) reads the running release (DFS-91) and the installed stamp (DFS-83): when either is the
+ *   installation's release the install completed - the case still ends by D-REL-GIVE-UP at its limit (the model's only end for
+ *   an adopted promise), but quietly: no notice, not noted as failed (R-REL-NOT-FAILED), and the player reads "<name> is
+ *   installed - nothing to do." The notice fires only when neither the running release nor the installed files are the target.
+ *   Unit: tests/unit/dma-updater.test.js 16.5b (the false notice reproduced: running = target, no notice, not failed) and 16.5
+ *   (kept). Integration: tests/integration/dma-updater-install.test.js (16) (a restart after a completed install: no notice; a
+ *   restart mid-install with the old release running: the notice).
  * 0.5.5 (2026-12-07, author 02:34 Berlin, UI change asked for every screen; the CX principle docs/01-architecture/cx-player-status.md,
  *   ADR 0118): the dialog's activity line says in one sentence what the updater does now - "Checking for a new release…",
  *   "Downloading <file>…", "Installing <release>: writing <file>…" with a turning ring while it works (blue), "Waiting: <the reason>"
@@ -421,7 +432,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.5", FORMAT = "dma-update/2";
+    var VERSION = "0.5.6", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2194,6 +2205,18 @@
         if (lostShown[o.key]) return; lostShown[o.key] = 1;
         try { if (typeof root.notificationShow === "function") var r = running(); root.notificationShow("DMA update: the installation of " + String(o.name || "a release") + " was interrupted (a restart came in between) and is closed. " + (r && r.name ? "You are running " + r.name + "; " : "") + "nothing is lost and you need not do anything - the next update installs as usual. (DMA did not restore documents automatically; the files an install replaces are kept in " + BACKUP_DIR + "\\.)"); } catch (_) {}   // 0.5.4: plain words - what happened, what runs, nothing to do
     }
+    /* 0.5.6: the installation's release did arrive - the running release (DFS-91) or the installed stamp (DFS-83) is it (by name,
+       and by source commit when both carry one); "running" / "installed", else null. A restart between the last file written and
+       TK34/da being recorded leaves the case promised in the book while the release is in place: that is no interruption. */
+    function reachedTarget(o) {
+        if (!o || o.kind === "restore" || !o.name) return null;
+        var want = { name: String(o.name), commit: o.commit || null }, r = running();
+        if (r && sameRelease(r, want)) return "running";
+        refreshStamp();
+        var st = installedStamp;
+        if (st && !st.unreadable && sameRelease({ name: st.name, commit: st.commit || null }, want)) return "installed";
+        return null;
+    }
     function hhmm(ms) { return new Date(ms).toTimeString().slice(0, 5); }
     /* when a clock passes its limit (the first tick after it ends the case) */
     function limitAt(c, limitMs, now) { return now + Math.max(0, limitMs - clockAge(c, now)); }
@@ -2210,7 +2233,7 @@
         }
         o0 = rec().open;
         if (o0 && o0.key && o0.ending) {   // 0.3.4 (CR-B33-5): an ending that was cut is resumed first, from the case state
-            if (o0.ending.how === "give-up") giveUp(o0, o0.ending.reason); else allowWithdrawal(o0, o0.ending.rule, o0.ending.event);
+            if (o0.ending.how === "give-up") giveUp(o0, o0.ending.reason, !!o0.ending.done); else allowWithdrawal(o0, o0.ending.rule, o0.ending.event);
             return;
         }
         var held = o0 && o0.key && heldAdopted(o0) ? o0.key : null;   // 0.4.2 (R2): an adopted promised installation is never continued, nor its pack
@@ -2228,8 +2251,13 @@
         if (st === "promised") {
             if (!o.clock) { edit(function (s) { if (s.open && s.open.key === o.key && !s.open.clock) s.open.clock = clockNew(now, o.kind !== "restore" && !o.packAccepted); }); o = rec().open || o; }   // 0.4.1 (B33-T11): the promise's clock write was lost - from now (it never decides earlier)
             if (heldAdopted(o)) {   // 0.4.2 (R2): its backup stamp and commit journal were in the lost record - never continued; D-REL-GIVE-UP past its 15 min
-                if (clockAge(o.clock, now) > TK34_RUN_MS) { lostNotice(o); return giveUp(o, LOST34); }
-                msg = "installation " + o.key + ": " + REC_LOST + "; it is not continued and ends by ARS-34-04-REVOKE.T1 at " + hhmm(limitAt(o.clock, TK34_RUN_MS, now)); return;
+                var got = reachedTarget(o);   // 0.5.6: the release arrived - closed quietly, never the interruption notice
+                if (clockAge(o.clock, now) > TK34_RUN_MS) {
+                    if (!got) { lostNotice(o); return giveUp(o, LOST34); }
+                    return giveUp(o, o.name + " is " + got + " (the install completed; a restart came before its declare was recorded) - the case is closed, nothing to do", true);
+                }
+                msg = got ? o.name + " is " + got + " - its installation record is closed at " + hhmm(limitAt(o.clock, TK34_RUN_MS, now)) + "; nothing to do"
+                          : "installation " + o.key + ": " + REC_LOST + "; it is not continued and ends by ARS-34-04-REVOKE.T1 at " + hhmm(limitAt(o.clock, TK34_RUN_MS, now)); return;
             }
             if (clockAge(o.clock, now) > TK34_RUN_MS) return giveUp(o, "past the time limit of release installing: not declared within 15 min of the promise (the time postponed for a limit of the means and the pack transport not counted; a read-back mismatch counts)");   // ARS-34-04-REVOKE.T1; 0.3.3 (tester nit, PR #795): the text says what clockAge counts
             return executeInstall(o, now);
@@ -2424,16 +2452,16 @@
     /* 0.3.4 (CR-B33-5): resumable from the case state; the give-up is marked on the handle (open.ending {how: "give-up",
        reason}), so a refused act or allow is taken up by the agenda and a TK34 whose revoke request was refused is never
        promised again (installerTake resumes the ending before anything else) */
-    function giveUp(o, reason) {
+    function giveUp(o, reason, done) {   // 0.5.6: done - the release arrived; the case ends the same way, quietly (no failure noted)
         if (!o) return;
         var st = stateOf("TK34", o.key), G1 = "ARS-34-04-REVOKE.T1 D-REL-GIVE-UP", R7 = "ARS-34-07.T1 R-REL-GIVE-UP-WITHDRAW (the installer allows)";
         if (st === undefined) return;
         var cur = rec().open, marked = cur && cur.key === o.key && cur.ending;
         if (!marked) {
             if (st !== "promised") return;
-            var mk = edit(function (s) { if (s.open && s.open.key === o.key) s.open.ending = { how: "give-up", reason: String(reason || "").slice(0, 400) }; });
+            var mk = edit(function (s) { if (s.open && s.open.key === o.key) { s.open.ending = { how: "give-up", reason: String(reason || "").slice(0, 400) }; if (done) s.open.ending.done = true; } });
             if (!mk || mk.ok !== true) { lastErr = "the give-up of " + o.key + " is postponed - the release record could not be written (a named means state)"; render(); return; }   // 0.4.1 (B33-T11): the mark before the act
-        } else if (marked.how === "give-up") reason = marked.reason;
+        } else if (marked.how === "give-up") { reason = marked.reason; done = !!marked.done; }
         (rec().packs || []).forEach(function (p) {
             if (p.inst !== o.key) return;
             var pst = stateOf("TK90", p.key);
@@ -2450,8 +2478,9 @@
             st = stateOf("TK34", o.key);
         }
         if (st === "requested") {   // the promise is revoked (allowed): R-REL-NOT-FAILED's fact, then ARS-34-07
-            noteFailed(o, "revoked promise");
-            lastErr = "the installation was given up: " + String(reason).slice(0, 160); render();
+            if (done) { lastErr = ""; doneMsg = (o.name || "The release") + " is installed - nothing to do."; }   // 0.5.6: completed, not failed
+            else { noteFailed(o, "revoked promise"); lastErr = "the installation was given up: " + String(reason).slice(0, 160); }
+            render();
             if (!tx("TK34", "revoke request", o.key, "AR33", "ARS-34-07.R1 R-REL-GIVE-UP-REVOKER; ARS-34-07.T1 R-REL-GIVE-UP-WITHDRAW", { kind: o.kind }, "the promise was revoked: " + reason, { who: "AR34", rule: R7 }).ok) return;
             st = "revoking";
         }
@@ -2730,7 +2759,7 @@
         if (o) h += '<p style="color:#fc6;">Installation ' + esc(o.kind + " " + (o.name || "")) + ": " + esc(stateOf("TK34", o.key) || "?") + (o.waiting ? " - postponed: " + esc(o.waiting.why) + " (since " + esc(o.waiting.since) + "; not counted in its 24 h)" : "") + (o.refused ? " - the " + esc(o.refused.act) + " was refused (" + esc(o.refused.why) + ")" : "") + (o.postponed ? " - postponed: " + esc(o.postponed.reason) : "") + "</p>";
         if ((s.kept || []).length) h += "<p>Your own files (kept by an update):<br>" + s.kept.map(function (n) {
             return '<label style="font-weight:normal;color:#ddd;"><input type="checkbox" class="dmau-keep" data-name="' + esc(n) + '" checked> keep my own ' + esc(n) + "</label>"; }).join("<br>") + "</p>";
-        if (doneMsg) h += '<p style="color:#8f8;">' + esc(doneMsg) + '<br><b>Restart the client to use it.</b></p>';
+        if (doneMsg) h += '<p style="color:#8f8;">' + esc(doneMsg) + (/ - nothing to do\.$/.test(doneMsg) && !restartNeeded(rec()) ? '' : '<br><b>Restart the client to use it.</b>') + '</p>';   // 0.5.6: no restart asked for a release that already runs
         Object.keys(unbooked).forEach(function (id) { var u = unbooked[id]; h += '<p style="color:#e88;">Not booked: the ' + esc(u.act) + " of " + esc(id) + " - the book did not take the act (its state: " + esc(u.sig) + ", " + esc(u.at) + "); it is not booked again until the book's state changes.</p>"; });   // 0.4.2 (R4)
         if (lastErr) h += '<p style="color:#e88;">' + esc(lastErr) + "</p>";
         h += statusLine(msg);   // 0.5.5 (CX): the activity line in the console's status colours
@@ -2771,7 +2800,7 @@
               crc32: crc32, zipEntries: zipEntries, zipRead: zipRead, looksDma: looksDma, unpack: unpack, planFiles: planFiles,
               installer: installer, keeper: keeper, transport: transport, scripts: scripts, readRecord: readRecord, writeRecord: writeRecord,
               readJsonFile: readJsonFile, stateOf: stateOf, agenda: installerTake, refusals: function () { return refusals.slice(); },
-              status: function () { return { busy: busy, msg: msg, lastErr: lastErr, doneMsg: doneMsg }; }, statusLine: statusLine /* 0.5.5 */,
+              status: function () { return { busy: busy, msg: msg, lastErr: lastErr, doneMsg: doneMsg }; }, statusLine: statusLine /* 0.5.5 */, reachedTarget: reachedTarget /* 0.5.6 */,
               useStep: function (fn) { step = fn; }, started: function () { return started; }, recoverCommit: recoverCommit, unsafe: function () { return unsafeSeen.slice(); },
               relNameOk: relNameOk, answerRevocations: answerRevocations, agendaBook: agendaBook, openInstallation: openInstallation, bookOpen: bookOpen,
               unbooked: function () { return JSON.parse(JSON.stringify(unbooked)); }, takeKeeping: takeKeeping, setOwnHold: setOwnHold, render: render,
