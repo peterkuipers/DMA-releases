@@ -1,9 +1,14 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.6
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.7
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.7 (2026-12-12, change-set B58 developer build D1; the author 2026-12-11 12:04 UTC: "Als het gaat om de executie dan
+ *   hoort het in de WIS"): the installer's own restart hold is no ARS clause any more but AR34's work instruction WIS-34-EX-1.
+ *   The comments and the two declaration texts (declareInstall) name WIS-34-EX-1 instead of the retired
+ *   restart-hold clause of ARS-34-04. No act, order or check changes. Unit: the declaration of an install names WIS-34-EX-1 and no retired
+ *   clause. Integration: the conformance gate C4 finds no retired clause in the updater (drift entry removed).
  * 0.5.6 (2026-12-08, author's client 2026-12-07: "the installation of 2026-12-07-2 was interrupted (a restart came in between)
  *   and is closed. You are running 2026-12-07-2" while -2 had installed and ran fine; a defect, no model change): the notice of
  *   0.5.4 fired for every adopted promised installation (heldAdopted) past its 15 min, without reading whether the release had
@@ -391,7 +396,8 @@
  *     TK34 (AR34, requested by AR33): ARS-34-02.T1 R-REL-KEPT (else decline), .T2 D-REL-NOT-NOW and .T3 D-REL-RECORD (else the
  *       promise is deferred: the request stays on the agenda, never declined); ARS-34-03.T1 R-REL-FETCH (the pack, not for a
  *       restore); ARS-34-04.T1 D-REL-SCOPE, .T2 D-REL-OWN, .T3 D-REL-BACKUP, .T4 D-REL-ATOMIC, .T5 D-REL-INTEGRITY-RESTORE,
- *       .T6 R-REL-RECORD-AFTER, .T7 D-REL-COMMIT-HELD (the execution while TK90/ac, or for a restore); ARS-34-04-REVOKE.T1
+ *       .T6 R-REL-RECORD-AFTER, and AR34's work instruction WIS-34-EX-1 (the installer's own restart hold while it executes; its
+ *       former ARS clause retired by change-set B58); ARS-34-04-REVOKE.T1
  *       D-REL-GIVE-UP (after a second integrity reject: revoke TK90, then the TK34 promise); ARS-34-14-RECOVER.T1
  *       D-REL-RECOVER (a commit cut by a restart, before anything else); AR33's answer ARS-34-05.T1
  *       R-REL-INSTALLED-AS-PLANNED (every document read back against the pack manifest, the kept own documents unchanged).
@@ -432,7 +438,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.6", FORMAT = "dma-update/2";
+    var VERSION = "0.5.7", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2038,7 +2044,7 @@
         try { var C = root.DMA_Control; if (C && typeof C.atHome === "function" && C.atHome() === false && !ownVisitAtHome(C)) { out.zone = "away"; out.why = "you are not on your home island - it installs by itself once you are home"; return out; } } catch (_) {}   // the location manager's picture (ADR 0040)
         return out;
     }
-    /* the installer's own hold (ADR 0046; ARS-34-04.T7 D-REL-COMMIT-HELD): set before the first backup copy, removed after the record */
+    /* the installer's own hold (ADR 0046; work instruction WIS-34-EX-1 of AR34, change-set B58): set before the first backup copy, removed after the record */
     /* 0.3.4 (CR-B33-1, ADR 0046): another session's hold is never removed: a flat hold becomes an entry of the list, beside
        the own one. The hold is checked again here, at the commit: an unreadable file or another session's valid hold
        refuses the own hold ({ok: false, held: true}: not now, nothing changed) */
@@ -2091,7 +2097,7 @@
         return left;
     }
     /* the execution of ARS-34-04: T1 D-REL-SCOPE (the plan holds only safe names), T2 D-REL-OWN (keepMine), T3 D-REL-BACKUP, T4
-       D-REL-ATOMIC (stage all, back up all with copy, commit with move, read back; a failure rolls back), T7 D-REL-COMMIT-HELD.
+       D-REL-ATOMIC (stage all, back up all with copy, commit with move, read back; a failure rolls back), and the work instruction WIS-34-EX-1 (the own hold).
        request: { plan, keepMine, journal(state, info) } - everything comes in the request (A2: no policy, no green fact).
        step(fn): the next slice (setTimeout in the client); done(err, result).
        TODO B33 Q2 (open for the author): the retention of the release backups. Every backup is kept; nothing destroys one. */
@@ -2520,7 +2526,7 @@
                 }
                 lastErr = "nothing was changed: " + err; render(); return;
             }
-            declareInstall(o, "ARS-34-04.T1 D-REL-SCOPE; ARS-34-04.T2 D-REL-OWN; ARS-34-04.T3 D-REL-BACKUP; ARS-34-04.T4 D-REL-ATOMIC; ARS-34-04.T6 R-REL-RECORD-AFTER; ARS-34-04.T7 D-REL-COMMIT-HELD");
+            declareInstall(o, "ARS-34-04.T1 D-REL-SCOPE; ARS-34-04.T2 D-REL-OWN; ARS-34-04.T3 D-REL-BACKUP; ARS-34-04.T4 D-REL-ATOMIC; ARS-34-04.T6 R-REL-RECORD-AFTER; WIS-34-EX-1");
             delete packs[o.key];
         });
     }
@@ -2561,7 +2567,7 @@
             done(w && w.ok ? null : "installed, but dma-update.json could not be written: " + (w && w.error));
         });
     }
-    /* restore previous (kind restore): T5 D-REL-INTEGRITY-RESTORE first, then under the own hold (T7) archive, put back, record */
+    /* restore previous (kind restore): T5 D-REL-INTEGRITY-RESTORE first, then under the own hold (WIS-34-EX-1) archive, put back, record */
     function executeRestore(o) {
         var s = rec(), li = s.lastInstall;
         if (!li || !li.backup || !li.prev) { giveUp(o, "no earlier installation with a backup"); return; }
@@ -2587,7 +2593,7 @@
             edit(function (x) { if (x.open && x.open.key === o.key) postpone(x.open, "restore failed: " + e, "write", TICK_MS); });
             lastErr = "restore failed: " + e; render(); return;
         }
-        declareInstall(o, "ARS-34-04.T3 D-REL-BACKUP; ARS-34-04.T5 D-REL-INTEGRITY-RESTORE; ARS-34-04.T6 R-REL-RECORD-AFTER; ARS-34-04.T7 D-REL-COMMIT-HELD");
+        declareInstall(o, "ARS-34-04.T3 D-REL-BACKUP; ARS-34-04.T5 D-REL-INTEGRITY-RESTORE; ARS-34-04.T6 R-REL-RECORD-AFTER; WIS-34-EX-1");
     }
     /* ARS-34-14-RECOVER.T1 D-REL-RECOVER: at start, before anything else (before the first period); 0.3.4 (CR-B33-2, -6): also
        on the agenda while the record says committing (a commit whose rollback left the pack mixed). A recovery that leaves

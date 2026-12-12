@@ -6,8 +6,8 @@ DMA is a set of userscripts for *The Settlers Online* client (tso_portable). Thi
 
 ## Latest release
 
-**2026-12-10** — [download the zip](releases/2026-12-10/tester-2026-12-10.zip) (open the file, then **Download raw file**) ·
-[release notes](releases/2026-12-10/RELEASE-NOTES.md)
+**2026-12-12** — [download the zip](releases/2026-12-12/tester-2026-12-12.zip) (open the file, then **Download raw file**) ·
+[release notes](releases/2026-12-12/RELEASE-NOTES.md)
 
 ## Install
 
