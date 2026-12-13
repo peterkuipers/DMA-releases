@@ -1,9 +1,14 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.7
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.8
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.8 (2026-12-12, the author: a button by the update to look things up, with search; design approved 2026-12-12 18:29 UTC,
+ *   CLAUDE.md rule 7): the DMA Update window's footer offers "Manual..." beside Check now when the manual window is loaded
+ *   (root.DMA_Manual, user_dma_manual.js 0.1.0); a click opens it. Nothing else changes; the updater stays loadable without it.
+ *   Unit: tests/unit/dma-manual.test.js (the footer holds the button only with the window loaded).
+ *   Integration: tests/integration/dma-manual-pack.test.js.
  * 0.5.7 (2026-12-12, change-set B58 developer build D1; the author 2026-12-11 12:04 UTC: "Als het gaat om de executie dan
  *   hoort het in de WIS"): the installer's own restart hold is no ARS clause any more but AR34's work instruction WIS-34-EX-1.
  *   The comments and the two declaration texts (declareInstall) name WIS-34-EX-1 instead of the retired
@@ -438,7 +443,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.7", FORMAT = "dma-update/2";
+    var VERSION = "0.5.8", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2774,6 +2779,7 @@
         $("#" + MODAL + " .modal-body").html(h);
         var canNew = pub && (isNew(s, pub) || (UNKNOWN_MAY_INSTALL && !installed(s) && unknownInstalled(s))), off = busy || !!o;   // 0.5.0 (B33d): Install on an unknown release is the player's click, never pre-selected
         $("#" + MODAL + " .modal-footer").html(btn("DMAU_check", "Check now", "", busy)
+            + (root.DMA_Manual && typeof root.DMA_Manual.open === "function" ? btn("DMAU_manual", "Manual\u2026", "btn-info", false) : "")   // 0.5.8
             + (canNew ? btn("DMAU_go", installed(s) ? "Update" : "Install", installed(s) || !unknownInstalled(s) ? "btn-primary" : "btn-default", off) : "")
             + (s.lastInstall && s.lastInstall.prev ? btn("DMAU_restore", "Restore previous", "btn-warning", off) : "")
             + '<button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Close</button>');
@@ -2792,6 +2798,7 @@
     function bind() {
         root.jQuery(root.document).off(".dmau")
             .on("click.dmau", "#DMAU_check", function () { doneMsg = ""; lastErr = ""; checkNow(); })
+            .on("click.dmau", "#DMAU_manual", function () { try { root.DMA_Manual.open(); } catch (_) {} })   // 0.5.8
             .on("click.dmau", "#DMAU_go", function () { doneMsg = ""; lastErr = ""; ensureStarted(); click("update", unticked()); if (!notes) loadNotes(); })
             .on("click.dmau", "#DMAU_restore", function () { doneMsg = ""; lastErr = ""; ensureStarted(); click("restore", []); })
             .on("change.dmau", "#DMAU_mode", function () {   // the player's fact changes only through the policy (TK01, A3)
