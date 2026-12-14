@@ -2,17 +2,21 @@
 
 Improvements since 2026-12-13:
 
-**A clearer switch bar: one switch for each thing DMA can do for you**
-- The bar now has 15 switches in 6 groups: *Island* · *Home island* (Geologists, Explorers, Skilling, Mines, Buffs,
-  Supply) · *Guild* (Trades, Loot, Chat) · *Quests* (Quests, Collectibles) · *Army* (Troops, Adventures) · *Workflows*.
+**A clearer main screen: three bars**
+- The top of the console is now three bars, each one line, each opening into a table with ticks:
+  - **Governance**: the 15 helpers, one switch each, as equal buttons (green on, grey off, a "!" when it waits on you).
+    Open it to see per helper what it is responsible for, what it may do (for example Mines: build, upgrade,
+    demolish with its threshold) and a button to its page.
+  - **Ontology**: everything on your island by kind (locations, resources, constructions, specialists), each with a
+    colour that tells how it stands: green fine, blue working now, amber waits on you, red stopped, grey you do it.
+  - **Implementation**: chat, adventures, quests, workflows and the running event, with the same colours. The event's
+    parts (Christmas event buffs, Christmas explorers) can be ticked here in one place.
 - Each switch turns one helper on or off. Off means DMA leaves that job to you; you can always do it yourself.
-- **Mines** replaces Build, Upgrade and Demolish: tick on the main screen what it may do (demolish is off by default,
-  with its threshold next to it).
-- **Quests** and **Collectibles** are now two separate switches.
+- **Mines** replaces Build, Upgrade and Demolish (demolish is off by default). **Quests** and **Collectibles** are now
+  two separate switches. **Supply** is now called **Stock**.
 - **The Event switch is gone.** Event fills, event buffs and trick answers now run under **Buffs**. If you had Event on
   and Buffs off, switch Buffs on (it also buffs your mines and production). If you had Event off, the event ticks stay off.
 - Your old settings are carried over once: what was on stays on, what was off stays off.
-- The line under the bar says per helper what it is doing, what it waits for, or what it needs from you.
 
 **Chat page**
 - A new **CHAT** page: tick per part what DMA answers in the guild chat (round trades, help and star trades,
@@ -41,7 +45,7 @@ Improvements since 2026-12-13:
 - The troops overview is one table near the top: one row per unit with its icon, home, in generals, on the way,
   in training (with ready time), total and what is short.
 
-**Test advice:** after the update, check that the switches you had on are still on (Mines ticks, Buffs, Quests,
-Collectibles). Open the CHAT page and set your reply word. On WORKFLOWS, add *Christmas explorers*, read the dry run
+**Test advice:** after the update, open the Governance bar and check that the switches you had on are still on (Mines ticks,
+Buffs, Quests, Collectibles). Open the CHAT page and set your reply word. On WORKFLOWS, add *Christmas explorers*, read the dry run
 and switch it on: during the Christmas event your explorers should go on the Event search. Open the Specialists page and
 click a type tile.
