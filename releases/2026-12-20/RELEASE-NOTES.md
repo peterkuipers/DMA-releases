@@ -15,5 +15,8 @@ Improvements since 2026-12-18-3:
 **Explorers during events**
 - Per event you can now choose your own explorer template ("During <event>: [template]" on the SPEC page). Without your own choice, DMA uses its best template for that event, as before.
 
+**Event calendar**
+- At a special calendar door where you choose a reward, DMA can now pick the reward with the highest value (setting on the EVENT page, off by default).
+
 **More than one game window**
 - DMA now knows which game windows you have open and what each one shows. It tells you once when two windows show the same island or adventure, and once when your computer runs short of memory. Nothing else changes yet.
