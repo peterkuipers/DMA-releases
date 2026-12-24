@@ -23,7 +23,7 @@ Improvements since 2026-12-20-2:
 - With "use unskilled" off, deposit cycling no longer sends a geologist who is not fully skilled. It takes the next one of the types you selected. If only such geologists are at home, DMA waits and names the geologist and the setting. Turn "use unskilled" on to let them go.
 
 **Books**
-- DMA can produce Manuscripts, Tomes and Codices and use the book buffs from your star, never with gems. It is off by default (SUPPLY page, Books).
+- DMA can produce Manuscripts, Tomes and Codices and use the book buffs from your star, never with gems. It is off by default (console button VALUE, section Books).
 
 **Trades**
 - The limit on round trades per player per hour is gone. Your cap and your stock decide.
