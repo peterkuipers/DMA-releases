@@ -34,7 +34,7 @@ Improvements since 2026-12-25. Everything new is off, or set to 0, until you cho
 - The barracks refuses far fewer orders: DMA now counts only the settlers that are free. When these are short, the troops of your run go first, then quests, then your troop targets.
 
 **Smoother game**
-- After DMA started the buff of a Love Tree or an Observatory, the game could freeze until you restarted it. It probably caused many of the freezes we saw. This is fixed for all these buildings. We tried the fix in the game with a Christmas building, not yet with the Love Tree or the Observatory: tell us if you still see a freeze.
+- After DMA started the buff of a Love Tree or an Observatory, the game could freeze until you restarted it. It probably caused many of the freezes we saw. This is fixed for all these buildings. We saw it work in the game with a Christmas building and the Love Tree, not yet with the Observatory: tell us if you still see a freeze.
 - The game no longer stands still for seconds while a run waits for troops, or when many of your quests are closed. It can still pause for about a second when a run starts, and a few seconds right after you start the game.
 
 **Good to know**
