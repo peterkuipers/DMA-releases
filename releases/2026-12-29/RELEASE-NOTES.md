@@ -3,7 +3,7 @@
 Improvements since 2026-12-27.
 
 **Adventures in their own window (multi window)**
-- With the game client's own option **multi window** on, DMA plays an adventure in its own window while your home island keeps going in the other. A run you start at home goes over to its adventure window by itself, repeated runs too. DMA never opens two windows for one adventure, reuses its own idle adventure window for the next run, never closes a window itself and leaves a window on another player's island alone. After a lost adventure that window sends the generals home and presses Return. With the option off, nothing changes. See [09-adventures.md](09-adventures.md#multi-window-the-adventure-in-its-own-window-new).
+- With the game client's own option **multi window** on, DMA plays an adventure in its own window while your home island keeps going in the other. A run you start at home goes over to its adventure window by itself, repeated runs too. DMA never opens two windows for one adventure, reuses its own idle adventure window for the next run, never closes a window itself and leaves a window on another player's island alone. After a lost adventure that window sends the generals home and presses Return. With the option off, nothing changes. See `docs/09-adventures.md` in the zip, or **? Manual** in the console.
 
 **You choose per kind of geologist and explorer**
 - On the **SPEC** page every kind of geologist you own has a row. Per resource you choose *yes*, *first* or *no*. So you can keep your Sooty Geologists for coal.
