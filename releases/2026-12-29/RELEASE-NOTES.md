@@ -18,7 +18,7 @@ Improvements since 2026-12-27.
 - A question on Discord stays open until you answer it or its offers are gone from the Trade Office. Several questions can stand at once.
 
 **Adventures**
-- When the generals you had sent out are back home while the run still goes on, DMA sends them out again. It now tells you so, and how to keep them home: press **Stop** on the run.
+- When the generals you had sent out are back home while the run still goes on, DMA sends them out again. It now tells you so. You need to do nothing, unless you took them home yourself and want them to stay there: then press **Stop** on the run.
 
 **A new manual**
 - **? Manual** in the console now opens with what DMA does for you, and shows how to set up wishes of other players.

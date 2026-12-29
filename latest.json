@@ -1,7 +1,7 @@
 {
  "name": "2026-12-29",
  "zip": "releases/2026-12-29/tester-2026-12-29.zip",
- "sha256": "6340ac0a518c1c4e7c588b5fdd61146b0ac1e0ba52c10ae62a02afc1641ba454",
- "commit": "e687dc3e76faff7992bdc49c588a59c1af0cd436",
+ "sha256": "5eb7545de9abe038e5d0f6a3b137ea9b23b9a3f8ec60f5ab73976d072d6aeca8",
+ "commit": "d804b1af8824f046c74b78bd4dfd5066c747ffc8",
  "updaterSha256": "04236535a3fa1b395309a49b0832d2853f67ada590d380dd92ac281e6e916877"
 }
