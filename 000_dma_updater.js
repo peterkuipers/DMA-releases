@@ -1,9 +1,12 @@
 /*
- * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.8
+ * 000_dma_updater.js — the DMA release updater (Application layer) 0.5.9
  * Based on Wim's (Freque2000) installer / updater 0.1.0 and its Node self-check (Discord #test-corner, msg
  *   1576506690260701184, 2026-11-29; copied as docs/04-testing/feedback/1576506690260701184-000_dma_updater.js.txt and
  *   -updater.test.js.txt). His design, his zip reader, CRC check, plan, staged install, backup, restore and "keep my own"
  *   are the base of this module; thank you, Wim.
+ * 0.5.9 (2027-01-01, ADR 0156, design review conditions 1 and 2; [impl]): ONE ISLAND INSTALLS. The userscripts, the release record, its backups and the cases of the record belong to one transaction book, that of
+ *   the island whose documents stand next to the client. Started on another island of the same client the updater runs no agenda and touches no record; its window says from which island DMA is updated, for all.
+ *   Unit: tests/unit/island-places.test.js. Integration: tests/integration/two-islands-one-client.test.js.
  * 0.5.8 (2026-12-12, the author: a button by the update to look things up, with search; design approved 2026-12-12 18:29 UTC,
  *   CLAUDE.md rule 7): the DMA Update window's footer offers "Manual..." beside Check now when the manual window is loaded
  *   (root.DMA_Manual, user_dma_manual.js 0.1.0); a click opens it. Nothing else changes; the updater stays loadable without it.
@@ -443,7 +446,7 @@
     "use strict";
     if (root.DMA_Updater && root.DMA_Updater.version) return;   // reload guard (ADR 0108)
     if (inAdventureWindow()) return;   // A1.1: the window role is the updater's own first act; no timer, menu or dialog there
-    var VERSION = "0.5.8", FORMAT = "dma-update/2";
+    var VERSION = "0.5.9", FORMAT = "dma-update/2";
     var SOURCE = "https://raw.githubusercontent.com/peterkuipers/DMA-releases/main/";   // ARS-90-02.T1 D-TRANSPORT-SOURCE (A1.3)
     var REGISTERED = { "release pointer": SOURCE, "release notes": SOURCE, "release pack": SOURCE };   // the document kinds of TK90 and their source
     var SELF = "000_dma_updater.js", RECORD = "dma-update.json", BACKUP_DIR = "dma-backup", HOLD_FILE = "dma-restart-hold.json";
@@ -2630,6 +2633,8 @@
 
     /* ================= the agenda, the start and the tick ================= */
 
+    /* 0.5.9 (ADR 0156): another island of this client installs: its name, or "" when this one does */
+    function installsElsewhere() { var F = root.DMA_File, i = F && typeof F.island === "function" ? F.island() : null; return !i || i.first ? "" : i.firstWorld || "the island you used DMA on first"; }
     var started = false;   // 0.3.4 (CR-B33-7): nothing of the agenda runs before startUp (D-REL-RECOVER first)
     function startUp(now) { now = now || Date.now(); return atNow(now, function () { return startUpNow(now); }); }
     function startUpNow(now) {
@@ -2664,6 +2669,7 @@
        has not run yet; answers startUp's result then, else null */
     function ensureStarted(now) { return started ? null : startUp(now); }
     function checkNow() {
+        if (installsElsewhere()) return "another island";
         var r = ensureStarted();
         if (r === "declared") { msg = "checked " + new Date().toTimeString().slice(0, 5); render(); return r; }
         return watch(true);
@@ -2750,6 +2756,12 @@
     }
     function render() {
         var $ = root.jQuery; if (!$ || typeof $ !== "function" || !$("#" + MODAL).length) return;
+        var other = installsElsewhere();   // 0.5.9
+        if (other) {
+            $("#" + MODAL + " .modal-body").html('<div style="padding:4px 8px;color:#ddd;"><p>DMA is updated from your other island: <b>' + esc(other) + "</b>. An update there counts for this island too, after a restart.</p></div>");
+            $("#" + MODAL + " .modal-footer").html('<button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Close</button>');
+            return;
+        }
         var s = rec(), pub = s.published || latest, mode = updateMode(), pol = root.GCAF_PlayerPolicyInstance, o = s.open, h = '<div style="padding:4px 8px;color:#ddd;">';
         var idOf = pub && (pub.commit || pub.sha), rel = relation(s, pub), unk = !!pub && !installed(s) && unknownInstalled(s);   // 0.5.0 (B33d section 5)
         h += "<p>Installed: <b>" + esc(installedLabel(s)) + "</b><br>Latest: <b>" + esc(pub ? pub.name + (idOf ? " (" + String(idOf).slice(0, 8) + ")" : "") : "not checked yet") + "</b>";
@@ -2792,6 +2804,7 @@
         var $ = root.jQuery; if (!$ || typeof root.Modal !== "function") return;
         var m = new root.Modal(MODAL, "DMA Update", false);
         m.create(); render(); m.show();
+        if (installsElsewhere()) return;   // 0.5.9
         if (!rec().published) checkNow(); else { ensureStarted(); if (!notes) loadNotes(); }   // 0.3.4 (CR-B33-7)
     }
     function unticked() { var out = [], $ = root.jQuery; try { $("#" + MODAL + " .dmau-keep").each(function () { if (!this.checked) out.push(String($(this).data("name"))); }); } catch (_) {} return out; }
@@ -2830,6 +2843,6 @@
     if (!root.jQuery || !A()) return;   // not the client (tests)
     bind();
     try { if (typeof root.addToolsMenuItem === "function") root.addToolsMenuItem("DMA Update…", openDialog); } catch (_) {}
-    setTimeout(function () { try { ensureStarted(); } catch (_) {} }, START_MS);
-    setInterval(function () { try { if (ensureStarted() === null) tick(); } catch (_) {} }, TICK_MS);   // timer: session (the agenda and the 6 h period, kept to one by the reload guard)
+    setTimeout(function () { try { if (!installsElsewhere()) ensureStarted(); } catch (_) {} }, START_MS);
+    setInterval(function () { try { if (!installsElsewhere() && ensureStarted() === null) tick(); } catch (_) {} }, TICK_MS);   // timer: session (the agenda and the 6 h period, kept to one by the reload guard)
 })(typeof window !== "undefined" ? window : (typeof global !== "undefined" ? global : this));
