@@ -1,7 +1,7 @@
 {
- "name": "2027-01-01",
- "zip": "releases/2027-01-01/tester-2027-01-01.zip",
- "sha256": "d936ff2664fea449b3d8224d3f9aff7e80de397908a7fd09979596bf621b08d2",
- "commit": "0c8c9b77a00e73343b7683147b5c842bc4ca0aaa",
+ "name": "2027-01-02",
+ "zip": "releases/2027-01-02/tester-2027-01-02.zip",
+ "sha256": "0d2df0bf4591ad5b12e493239db9eb6b7495ee33fa96035ff54eee28bb847c1c",
+ "commit": "7f855723b659e736316da55f760f14441a6f9721",
  "updaterSha256": "a022afbfaa5a9404e25d49d38efc5ff05e6a9c330743636796fe0cbe3d90b839"
 }
