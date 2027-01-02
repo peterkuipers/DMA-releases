@@ -28,7 +28,7 @@ Improvements since 2027-01-01.
 - It starts on **tell me**: you only hear that somebody offers one. Choose **join for me** on **ADVS > Settings**, card **Loot spots**, and untick the adventures you do not want. It needs the game's multi-window option and Adventures switched on. No troops, no generals, and DMA buys nothing for it.
 - Every taker can get a task of its own: "1st rofa on castle, 2nd cupid and close". DMA does its own part and waits for the one before it.
 - DMA does not know what the host means? It asks you on the main page, and the host by whisper, and shoots nothing until it knows. It can remember your answer. With your Discord linked, the question comes there too.
-- This is new and not tried in the game yet, so look at the first ones.
+- This is new and has been done once in the game: a Treasure of Knowledge, with one arrow on the plants. Closing an adventure for the host has not been tried yet, so look at the first ones.
 
 **You decide which buffs DMA may pick**
 - On the page **BUFF** every buff has a tick, **DMA may pick this by itself**. Untick the ones you want to keep.
